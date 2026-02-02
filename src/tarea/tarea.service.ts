@@ -1,53 +1,55 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common';
-import { Pool } from 'pg';
+import { Injectable, BadRequestException } from '@nestjs/common';
+import { BdService } from '../bd/bd.service';
 
 @Injectable()
 export class TareaService {
-  constructor(@Inject('PG_POOL') private readonly pool: Pool) {}
+  constructor(private readonly bd: BdService) {}
 
-  async create(payload: {
-    titulo: string;
-    descripcion?: string;
-    categoria_id?: number;
-    usuario_id?: number;
-    done?: boolean;
-  }) {
-    const r = await this.pool.query(
-      `INSERT INTO tarea (titulo, descripcion, categoria_id, usuario_id, done)
-       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [payload.titulo, payload.descripcion ?? null, payload.categoria_id ?? null, payload.usuario_id ?? null, payload.done ?? false],
-    );
-    return r.rows[0];
-  }
+  async crear(body: any, creadorId: number) {
+    const { titulo, descripcion, story_points, fecha_entrega, url, archivo } = body;
 
-  async findAll() {
-    const r = await this.pool.query('SELECT * FROM tarea ORDER BY id');
-    return r.rows;
-  }
+    if (!titulo) throw new BadRequestException('El titulo es obligatorio');
+    if (story_points < 0) throw new BadRequestException('Story points inválidos');
 
-  async findOne(id: number) {
-    const r = await this.pool.query('SELECT * FROM tarea WHERE id = $1', [id]);
-    if (!r.rows.length) throw new NotFoundException('Tarea no encontrada');
-    return r.rows[0];
-  }
+    const sql = `
+      INSERT INTO tarea (titulo, descripcion, story_points, fecha_entrega, url, archivo, usuario_creador_id)
+      VALUES ($1, $2, $3, $4, $5, $6, $7)
+      RETURNING *;
+    `;
 
-  async update(id: number, changes: Partial<any>) {
-    // ejemplo simple; adapta campos según tu esquema
-    const r = await this.pool.query(
-      `UPDATE tarea SET
-         titulo = COALESCE($1, titulo),
-         descripcion = COALESCE($2, descripcion),
-         done = COALESCE($3, done)
-       WHERE id = $4 RETURNING *`,
-      [changes.titulo ?? null, changes.descripcion ?? null, changes.done ?? null, id],
-    );
-    if (!r.rows.length) throw new NotFoundException('Tarea no encontrada');
-    return r.rows[0];
-  }
+    const params = [
+      titulo,
+      descripcion ?? null,
+      story_points ?? null,
+      fecha_entrega ?? null,
+      url ?? null,
+      archivo ?? null,
+      creadorId
+    ];
 
-  async remove(id: number) {
-    const r = await this.pool.query('DELETE FROM tarea WHERE id = $1 RETURNING *', [id]);
-    if (!r.rows.length) throw new NotFoundException('Tarea no encontrada');
-    return r.rows[0];
+    const result = await this.bd.query(sql, params);
+    return result.rows[0];
   }
+  
+  // Esta parte la empece pero no esta completa :)
+  async listar(usuario?: string, estado?: string) {
+    let sql = `SELECT * FROM tareas WHERE 1=1`;
+    const params: any[] = [];
+
+    if (usuario) {
+      params.push(usuario);
+      sql += ` AND asignado_id = $${params.length}`;
+    }
+
+    if (estado) {
+      params.push(estado);
+      sql += ` AND estado = $${params.length}`;
+    }
+
+    const result = await this.bd.query(sql, params);
+    return result.rows;
 }
+
+
+}
+
