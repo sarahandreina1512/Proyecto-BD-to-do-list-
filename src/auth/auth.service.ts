@@ -14,12 +14,12 @@ export class AuthService {
         const usuario= await this.usuarioService.findByEmail(email);
 
         if (!usuario) {
-            throw new UnauthorizedException('Credenciales inválidas');
+            throw new UnauthorizedException('Usuario inválido');
         }
         
         const passwordOk = await bcrypt.compare(password, usuario.password);
         if (!passwordOk) {
-            throw new UnauthorizedException('Credenciales inválidas');
+            throw new UnauthorizedException('Clave inválida');
         }
 
         const payload = { userId: usuario.id };

@@ -31,16 +31,11 @@ CREATE TABLE tarea (
     archivo VARCHAR(255),
 
     usuario_creador_id INT NOT NULL,
-    categoria_id INT,
     tarea_padre_id INT,
 
     CONSTRAINT fk_usuario_creador
         FOREIGN KEY (usuario_creador_id)
         REFERENCES usuario(id),
-
-    CONSTRAINT fk_categoria
-        FOREIGN KEY (categoria_id)
-        REFERENCES categoria(id),
 
     CONSTRAINT fk_tarea_padre
         FOREIGN KEY (tarea_padre_id)
@@ -81,19 +76,20 @@ CREATE TABLE usuario_tarea (
         REFERENCES tarea(id)
 );
 
-INSERT INTO usuario (nombre, email, password) VALUES
-('Admin', 'admin@test.com', '1234'),
-('Ana', 'ana@test.com', 'abcd');
+-- TABLA N:N CATEGORIA - TAREA
+CREATE TABLE tarea_categoria (
+    categoria_id INT,
+    tarea_id INT,
 
-INSERT INTO categoria (nombre, descripcion) VALUES
-('Backend', 'Servidor'),
-('Frontend', 'Interfaz');
+    PRIMARY KEY (categoria_id, tarea_id),
 
-INSERT INTO tarea (titulo, descripcion, story_points, fecha_entrega, estado, usuario_creador_id, categoria_id) VALUES
-('Crear base de datos', 'Diseñar y crear la base de datos para la aplicación', 5, '2024-07-01', 'PENDIENTE', 1, 1),
-('Desarrollar API REST', 'Implementar la API REST para la gestión de tareas', 8, '2024-07-10', 'PENDIENTE', 1, 1),
-('Diseñar interfaz de usuario', 'Crear el diseño de la interfaz de usuario para la aplicación', 3, '2024-07-05', 'PENDIENTE', 2, 2);
-
--- cd ~/Documents/BasedeDatos/Proyecto/todo-api/BD
-
--- /Documents/Base de Datos/Proyecto/todo-api/BD/todo.sql
+    CONSTRAINT fk_categoria_asignada
+        FOREIGN KEY (categoria_id)
+        REFERENCES categoria(id)
+        ON DELETE CASCADE,
+    
+    CONSTRAINT fk_tarea_asignada
+        FOREIGN KEY (tarea_id)
+        REFERENCES tarea(id)
+        ON DELETE CASCADE
+);
